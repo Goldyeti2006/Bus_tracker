@@ -1,0 +1,35 @@
+{
+  "name": "bus-tracker",
+  "version": "1.0.0",
+  "description": "College Bus Live Tracking System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test test-institutions.js",
+    "test:e2e": "node test-e2e.js",
+    "test:phase1": "node test-phase1.js",
+    "test:security": "node test-security.js",
+    "setup": "node scripts/setup.js",
+    "test:legacy-smoke": "node test-smoke.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.2",
+    "leaflet": "^1.9.4",
+    "ls": "^1.0.0",
+    "otpauth": "^9.6.0",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

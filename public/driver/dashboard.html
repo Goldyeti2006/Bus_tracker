@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Dashboard — SmartBus</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <style>
+    .bus-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .bus-select-card {
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+    }
+    .bus-select-card:hover {
+      border-color: var(--accent);
+      background: rgba(6, 182, 212, 0.05);
+    }
+    .bus-select-card.selected {
+      border-color: var(--accent);
+      background: rgba(6, 182, 212, 0.1);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .bus-select-card .bus-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .bus-select-card .bus-number {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+    .bus-select-card .bus-route {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .bus-select-card .bus-status {
+      font-size: 0.7rem;
+      margin-top: 6px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .bus-select-card .bus-status.inactive { color: var(--text-muted); }
+    .bus-select-card .bus-status.active { color: var(--success); }
+
+    .driver-map-container {
+      height: 260px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+      margin-top: 12px;
+      background: rgba(10, 14, 23, 0.5);
+    }
+    .driver-map-container .map { height: 100%; width: 100%; }
+
+    .tracking-active-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 768px) {
+      .tracking-active-grid { grid-template-columns: 1fr; }
+    }
+
+    .gps-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .gps-stat {
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 8px;
+    }
+    .gps-stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .gps-stat-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-page">
+    <header class="header">
+      <h1> Driver Dashboard</h1>
+      <div class="user-info">
+        <span id="userName"></span>
+        <button class="btn btn-small btn-secondary" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Driver Info Card -->
+      <div class="card" style="margin-bottom:16px;">
+        <h2> Driver Information</h2>
+        <div class="info-grid-2">
+          <div class="data-row"><span class="data-label">Name</span><span class="data-value" id="driverName">—</span></div>
+          <div class="data-row"><span class="data-label">Email</span><span class="data-value" id="driverEmail">—</span></div>
+          <div class="data-row"><span class="data-label">Phone</span><span class="data-value" id="driverPhone">—</span></div>
+          <div class="data-row"><span class="data-label">Role</span><span class="data-value" id="driverRole">—</span></div>
+        </div>
+      </div>
+
+      <!-- BUS SELECTOR (shown when no active trip) -->
+      <div id="busSelectorCard" class="card">
+        <h2> Select Bus for This Trip</h2>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px;">Choose the bus you will be driving, then start tracking.</p>
+        <div id="busSelectorGrid" class="bus-selector-grid">
+          <p class="loading-text">Loading buses...</p>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-primary btn-large" id="startTrackingBtn" onclick="startTracking()" disabled>
+            Start Tracking
+          </button>
+          <span id="selectedBusLabel" style="color:var(--text-muted);font-size:0.9rem;"></span>
+        </div>
+        <div id="startError" class="error-message hidden"></div>
+      </div>
+
+      <!-- TRACKING ACTIVE (shown when trip is active) -->
+      <div id="trackingCard" class="card hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h2> Tracking Active</h2>
+          <span class="badge badge-live" id="trackingBadge">LIVE</span>
+        </div>
+        <div class="tracking-active-grid">
+          <!-- Left: Map -->
+          <div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">Your current location</p>
+            <div class="driver-map-container">
+              <div id="driverMap" class="map"></div>
+            </div>
+          </div>
+          <!-- Right: Stats -->
+          <div>
+            <div id="gpsStatusReady" class="gps-status">
+              <div class="status-icon pulse">🌍</div>
+              <span id="gpsStatusText">Waiting for GPS...</span>
+            </div>
+            <div style="margin-top:8px;">
+              <span class="badge badge-live" id="movementBadge">STARTING</span>
+            </div>
+            <div class="gps-stats">
+              <div class="gps-stat">
+                <div class="gps-stat-label">Latitude</div>
+                <div class="gps-stat-value" id="currentLat">—</div>
+              </div>
+              <div class="gps-stat">
+                <div class="gps-stat-label">Longitude</div>
+                <div class="gps-stat-value" id="currentLng">—</div>
+              </div>
+              <div class="gps-stat">
+                <div class="gps-stat-label">Speed</div>
+                <div class="gps-stat-value" id="currentSpeed">—</div>
+              </div>
+              <div class="gps-stat">
+                <div class="gps-stat-label">Accuracy</div>
+                <div class="gps-stat-value" id="currentAccuracy">—</div>
+              </div>
+              <div class="gps-stat">
+                <div class="gps-stat-label">Updates Sent</div>
+                <div class="gps-stat-value" id="updatesSent">0</div>
+              </div>
+              <div class="gps-stat">
+                <div class="gps-stat-label">Last Update</div>
+                <div class="gps-stat-value" id="lastUpdateTime">—</div>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-large btn-full" style="margin-top:16px;" onclick="endTrip()">
+              End Trip
+            </button>
+            <div id="trackingError" class="error-message hidden"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>SmartBus</p>
+    </footer>
+  </div>
+ 
+  <script src="/js/app.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/gps-utils.js"></script>
+  <script src="/js/driver-dashboard.js"></script>
+</body>
+</html>

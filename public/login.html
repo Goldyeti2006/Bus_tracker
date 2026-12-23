@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · SmartBus</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/super.css">
+</head>
+<body>
+  <header class="wrap bar">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">SmartBus</a>
+    <nav><a href="/">Home</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="panel login">
+      <div class="eyebrow">Staff access</div>
+      <h2 id="roleTitle">Sign in</h2>
+      <p id="roleSubtitle"></p>
+      <form id="loginForm">
+        <label>Email<input type="email" id="loginEmail" required autocomplete="username"></label>
+        <label>Password<input type="password" id="loginPassword" required autocomplete="current-password"></label>
+        <button class="primary" id="loginBtn">Sign in →</button>
+        <div id="loginError" class="message" role="alert"></div>
+      </form>
+      <a id="owner" href="/super.html" class="back" style="margin:22px 0 0">Super admin sign in →</a>
+    </section>
+  </main>
+  <script>
+    const role = new URLSearchParams(location.search).get("role")?.toUpperCase() || "DRIVER";
+    if (role === "STUDENT") location.replace("/student/login.html");
+    const admin = role === "ADMIN";
+    document.getElementById("owner").hidden = !admin;
+    document.getElementById("roleTitle").textContent = admin ? "Admin login" : "Driver login";
+    document.getElementById("roleSubtitle").textContent = admin ?
+      "Manage your institution’s fleet and tracking code." : "Sign in to select your bus and start a trip.";
+    document.getElementById("loginForm").onsubmit = async event => {
+      event.preventDefault();
+      const btn = document.getElementById("loginBtn"), error = document.getElementById("loginError");
+      error.textContent = "";
+      btn.disabled = true;
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById("loginEmail").value.trim(),
+            password: document.getElementById("loginPassword").value,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) { error.textContent = data.message; return; }
+        if (data.user.role !== role) { error.textContent = "Use the sign-in page for your account type."; return; }
+        localStorage.setItem("busTrackerToken", data.token);
+        localStorage.setItem("busTrackerUser", JSON.stringify(data.user));
+        location.replace(admin ? "/admin/dashboard.html" : "/driver/dashboard.html");
+      } catch {
+        error.textContent = "Couldn’t connect. Check your connection and try again.";
+      } finally { btn.disabled = false; }
+    };
+  </script>
+</body>
+</html>

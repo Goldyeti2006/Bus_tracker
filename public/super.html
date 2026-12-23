@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super admin · SmartBus</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/super.css">
+</head>
+<body>
+  <header class="wrap bar">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">SmartBus</a>
+    <nav><a href="/">Home</a><button class="outline" id="logout" hidden>Sign out</button></nav>
+  </header>
+  <main class="wrap">
+    <section class="panel login" id="gate">
+      <div class="eyebrow">Super admin</div>
+      <h2 id="title">Sign in</h2>
+      <p id="hint">Step 1 of 2 · Use your fixed administrator email.</p>
+      <form id="login">
+        <label>Email<input name="email" type="email" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary">Continue →</button>
+      </form>
+      <form id="second" hidden>
+        <label>Authenticator code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 digits"></label>
+        <button class="primary">Verify and sign in</button>
+        <button type="button" id="restart">Start again</button>
+      </form>
+      <p id="loginError" class="message" role="alert"></p>
+    </section>
+    <section id="console" hidden>
+      <div class="eyebrow">Super admin</div>
+      <h2>Manage SmartBus</h2>
+      <p>Manage each campus, its tracking code and administrator access.</p>
+      <div role="status" id="status"></div>
+      <div class="panel">
+        <div class="bar"><h3>Institutions</h3><button class="outline" id="addInstitution">+ Add institution</button></div>
+        <div id="institutions"></div>
+      </div>
+      <div class="panel">
+        <div class="bar"><h3>Administrators</h3><button class="outline" id="addAdmin">+ Add admin</button></div>
+        <div id="admins"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="heading">
+    <div class="bar"><h3 id="heading"></h3><button id="close" aria-label="Close">✕</button></div>
+    <form id="schoolForm" hidden>
+      <label>Institution name<input name="name" required placeholder="Include the town if needed"></label>
+      <label>Type<select name="type"><option>School</option><option>College</option></select></label>
+      <div class="pair">
+        <label>Campus latitude<input type="number" name="latitude" min="-90" max="90" step="any" required></label>
+        <label>Campus longitude<input type="number" name="longitude" min="-180" max="180" step="any" required></label>
+      </div>
+      <label>Tracking code<input name="code" type="password" autocomplete="new-password" spellcheck="false"></label>
+      <small>Use a unique, case-sensitive code. Changing it signs out existing viewers.</small>
+      <label>Access<select name="active"><option value="true">Enabled</option><option value="false">Disabled for everyone</option></select></label>
+      <button class="primary">Save institution</button>
+    </form>
+    <form id="adminForm" hidden>
+      <label>Full name<input name="name" required></label>
+      <label>Email<input name="email" type="email" required></label>
+      <label>Institution<select name="institutionId" required></select></label>
+      <label>Password<input name="password" type="password" autocomplete="new-password" minlength="12"></label>
+      <small>Minimum 12 characters. Saving changes ends any existing admin session.</small>
+      <label>Access<select name="status"><option value="ACTIVE">Enabled</option><option value="DISABLED">Disabled</option></select></label>
+      <button class="primary">Save administrator</button>
+      <button type="button" class="danger" id="remove">Remove administrator</button>
+    </form>
+    <p class="message" id="editError" role="alert"></p>
+  </dialog>
+  <script src="/js/super.js"></script>
+</body>
+</html>
